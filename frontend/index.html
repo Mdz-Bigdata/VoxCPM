@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VoxCPM Studio</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+      colors: {
+        dark: { 50: '#f0f1f5', 100: '#e1e3eb', 200: '#c3c7d7', 300: '#a5abc3', 400: '#878faf', 500: '#69739b', 600: '#545c7a', 700: '#3f4559', 800: '#2a2e38', 900: '#15171d', 950: '#0b0c0f' },
+        accent: { 50: '#f0f4ff', 100: '#dbe4ff', 200: '#bac8ff', 300: '#91a7ff', 400: '#748ffc', 500: '#5c7cfa', 600: '#4c6ef5', 700: '#4263eb', 800: '#3b5bdb', 900: '#364fc7' },
+        neon: { blue: '#00d4ff', purple: '#a855f7', pink: '#ec4899', green: '#22c55e' }
+      }
+    }
+  }
+}
+</script>
+<style>
+* { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.1) transparent; }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+body { background: #0b0c0f; color: #e1e3eb; font-family: 'Inter', system-ui, sans-serif; }
+
+.sidebar { background: linear-gradient(180deg, rgba(21,23,29,0.98) 0%, rgba(11,12,15,0.98) 100%); backdrop-filter: blur(20px); border-right: 1px solid rgba(255,255,255,0.06); }
+.sidebar-item { transition: all 0.2s ease; position: relative; overflow: hidden; }
+.sidebar-item::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(180deg, #00d4ff, #a855f7); opacity: 0; transition: opacity 0.2s ease; }
+.sidebar-item:hover { background: rgba(255,255,255,0.04); }
+.sidebar-item.active { background: rgba(0,212,255,0.06); }
+.sidebar-item.active::before { opacity: 1; }
+.sidebar-item.active .nav-icon { color: #00d4ff; }
+.sidebar-item.active .nav-label { color: #fff; }
+
+.glass-card { background: linear-gradient(135deg, rgba(21,23,29,0.8) 0%, rgba(30,33,42,0.6) 100%); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.06); border-radius: 16px; }
+.glass-card-glow { box-shadow: 0 0 40px rgba(0,212,255,0.03), 0 8px 32px rgba(0,0,0,0.3); }
+
+.btn-primary { background: linear-gradient(135deg, #4263eb 0%, #5c7cfa 100%); transition: all 0.3s ease; position: relative; overflow: hidden; }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 25px rgba(66,99,235,0.3); }
+.btn-primary:active { transform: translateY(0); }
+.btn-primary::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 100%); }
+
+.btn-secondary { background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); transition: all 0.2s ease; }
+.btn-secondary:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.15); }
+
+.input-field { background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 10px; transition: all 0.2s ease; color: #e1e3eb; }
+.input-field:focus { outline: none; border-color: rgba(0,212,255,0.4); box-shadow: 0 0 0 3px rgba(0,212,255,0.08); background: rgba(255,255,255,0.06); }
+.input-field::placeholder { color: rgba(255,255,255,0.25); }
+
+textarea.input-field { resize: vertical; min-height: 100px; }
+
+.file-upload { border: 2px dashed rgba(255,255,255,0.1); border-radius: 12px; transition: all 0.3s ease; cursor: pointer; }
+.file-upload:hover { border-color: rgba(0,212,255,0.3); background: rgba(0,212,255,0.03); }
+.file-upload.dragover { border-color: #00d4ff; background: rgba(0,212,255,0.06); }
+
+.range-slider { -webkit-appearance: none; appearance: none; height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; outline: none; }
+.range-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 18px; height: 18px; border-radius: 50%; background: linear-gradient(135deg, #4263eb, #5c7cfa); cursor: pointer; box-shadow: 0 2px 8px rgba(66,99,235,0.4); }
+
+.page { display: none; animation: fadeIn 0.3s ease; }
+.page.active { display: block; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.toast { animation: slideIn 0.3s ease, fadeOut 0.3s ease 2.7s; }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+@keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+
+.waveform-bar { animation: waveAnim 1.2s ease-in-out infinite; }
+@keyframes waveAnim { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+
+.pulse-dot { animation: pulse 2s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(34,197,94,0.4); } 70% { box-shadow: 0 0 0 8px rgba(34,197,94,0); } 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0); } }
+
+.gradient-text { background: linear-gradient(135deg, #00d4ff, #a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+
+.spinner { border: 3px solid rgba(255,255,255,0.1); border-top: 3px solid #5c7cfa; border-radius: 50%; width: 24px; height: 24px; animation: spin 0.8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.log-box { background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.06); border-radius: 10px; font-family: 'SF Mono', 'Fira Code', monospace; font-size: 12px; line-height: 1.6; max-height: 400px; overflow-y: auto; }
+
+.tag { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+.tag-blue { background: rgba(0,212,255,0.1); color: #00d4ff; }
+.tag-purple { background: rgba(168,85,247,0.1); color: #a855f7; }
+.tag-green { background: rgba(34,197,94,0.1); color: #22c55e; }
+.tag-pink { background: rgba(236,72,153,0.1); color: #ec4899; }
+
+.toggle-switch { position: relative; width: 44px; height: 24px; background: rgba(255,255,255,0.1); border-radius: 12px; cursor: pointer; transition: background 0.3s; }
+.toggle-switch.active { background: linear-gradient(135deg, #4263eb, #5c7cfa); }
+.toggle-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; background: white; border-radius: 50%; transition: transform 0.3s; }
+.toggle-switch.active::after { transform: translateX(20px); }
+
+select.input-field { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%2369739b' viewBox='0 0 16 16'%3E%3Cpath d='M8 11L3 6h10l-5 5z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; }
+</style>
+</head>
+<body class="min-h-screen flex">
+
+<aside class="sidebar w-64 min-h-screen flex flex-col fixed left-0 top-0 bottom-0 z-50">
+  <div class="p-6 flex items-center gap-3">
+    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-accent-600 to-neon-purple flex items-center justify-center">
+      <i class="fas fa-waveform-lines text-white text-lg"></i>
+    </div>
+    <div>
+      <h1 class="text-lg font-bold text-white tracking-tight">VoxCPM</h1>
+      <p class="text-xs text-dark-400">Studio</p>
+    </div>
+  </div>
+
+  <div class="px-3 mb-2">
+    <div class="text-[10px] uppercase tracking-widest text-dark-500 px-3 mb-2 font-semibold">语音合成</div>
+  </div>
+
+  <nav class="flex-1 px-3 space-y-0.5" id="nav">
+    <a class="sidebar-item active flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer" data-page="voice-design">
+      <i class="fas fa-wand-magic-sparkles nav-icon text-sm text-dark-400 w-5 text-center"></i>
+      <span class="nav-label text-sm text-dark-300">声音设计</span>
+      <span class="tag tag-blue ml-auto">TTS</span>
+    </a>
+    <a class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer" data-page="controllable-clone">
+      <i class="fas fa-sliders nav-icon text-sm text-dark-400 w-5 text-center"></i>
+      <span class="nav-label text-sm text-dark-300">可控克隆</span>
+      <span class="tag tag-purple ml-auto">Clone</span>
+    </a>
+    <a class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer" data-page="ultimate-clone">
+      <i class="fas fa-clone nav-icon text-sm text-dark-400 w-5 text-center"></i>
+      <span class="nav-label text-sm text-dark-300">极致克隆</span>
+      <span class="tag tag-pink ml-auto">Pro</span>
+    </a>
+
+    <div class="px-3 mt-4 mb-2">
+      <div class="text-[10px] uppercase tracking-widest text-dark-500 font-semibold">模型训练</div>
+    </div>
+
+    <a class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer" data-page="lora-train">
+      <i class="fas fa-brain nav-icon text-sm text-dark-400 w-5 text-center"></i>
+      <span class="nav-label text-sm text-dark-300">LoRA 训练</span>
+      <span class="tag tag-green ml-auto">Train</span>
+    </a>
+    <a class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer" data-page="lora-infer">
+      <i class="fas fa-microchip nav-icon text-sm text-dark-400 w-5 text-center"></i>
+      <span class="nav-label text-sm text-dark-300">LoRA 推理</span>
+    </a>
+
+    <div class="px-3 mt-4 mb-2">
+      <div class="text-[10px] uppercase tracking-widest text-dark-500 font-semibold">工具</div>
+    </div>
+
+    <a class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer" data-page="batch">
+      <i class="fas fa-layer-group nav-icon text-sm text-dark-400 w-5 text-center"></i>
+      <span class="nav-label text-sm text-dark-300">批量合成</span>
+    </a>
+    <a class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer" data-page="asr">
+      <i class="fas fa-ear-listen nav-icon text-sm text-dark-400 w-5 text-center"></i>
+      <span class="nav-label text-sm text-dark-300">ASR 识别</span>
+    </a>
+    <a class="sidebar-item flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer" data-page="validate">
+      <i class="fas fa-shield-check nav-icon text-sm text-dark-400 w-5 text-center"></i>
+      <span class="nav-label text-sm text-dark-300">数据验证</span>
+    </a>
+  </nav>
+
+  <div class="p-4 border-t border-white/5">
+    <div class="flex items-center gap-2 text-xs text-dark-500">
+      <div class="w-2 h-2 rounded-full bg-neon-green pulse-dot"></div>
+      <span id="server-status">检测中...</span>
+    </div>
+  </div>
+</aside>
+
+<main class="ml-64 flex-1 min-h-screen">
+  <div class="max-w-5xl mx-auto p-8">
+
+    <!-- Voice Design Page -->
+    <div class="page active" id="page-voice-design">
+      <div class="mb-8">
+        <h2 class="text-3xl font-bold text-white mb-2">声音设计</h2>
+        <p class="text-dark-400">通过文本描述控制语音风格，无需参考音频即可生成个性化语音</p>
+      </div>
+      <div class="glass-card glass-card-glow p-8">
+        <div class="space-y-6">
+          <div>
+            <label class="block text-sm font-medium text-dark-200 mb-2">合成文本</label>
+            <textarea id="vd-text" class="input-field w-full p-4" placeholder="输入要合成的文本内容..." rows="4">大家好，我是VoxCPM语音合成系统，欢迎使用声音设计功能。</textarea>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-dark-200 mb-2">控制指令 <span class="text-dark-500 text-xs">（描述语音风格，如：温柔的女声、低沉的男声）</span></label>
+            <input id="vd-control" class="input-field w-full p-4" placeholder="温柔的女声，语速适中" value="">
+          </div>
+          <div class="grid grid-cols-3 gap-6">
+            <div>
+              <label class="block text-sm font-medium text-dark-200 mb-2">CFG 值: <span id="vd-cfg-val" class="text-neon-blue">2.0</span></label>
+              <input id="vd-cfg" type="range" class="range-slider w-full" min="0.5" max="5" step="0.1" value="2.0" oninput="document.getElementById('vd-cfg-val').textContent=this.value">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-dark-200 mb-2">推理步数: <span id="vd-steps-val" class="text-neon-blue">10</span></label>
+              <input id="vd-steps" type="range" class="range-slider w-full" min="4" max="50" step="1" value="10" oninput="document.getElementById('vd-steps-val').textContent=this.value">
+            </div>
+            <div class="flex items-end gap-3">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <div id="vd-norm" class="toggle-switch" onclick="this.classList.toggle('active')"></div>
+                <span class="text-sm text-dark-300">音频归一化</span>
+              </label>
+            </div>
+          </div>
+          <div class="flex items-center gap-4">
+            <button onclick="generateVoiceDesign()" class="btn-primary px-8 py-3 rounded-xl text-white font-semibold flex items-center gap-2">
+              <i class="fas fa-play text-sm"></i> 生成语音
+            </button>
+            <div id="vd-loading" class="hidden flex items-center gap-2 text-dark-400">
+              <div class="spinner"></div>
+              <span>生成中...</span>
+            </div>
+          </div>
+          <div id="vd-result" class="hidden">
+            <div class="border-t border-white/5 pt-6">
+              <label class="block text-sm font-medium text-dark-200 mb-3">生成结果</label>
+              <div class="flex items-center gap-4">
+                <audio id="vd-audio" controls class="flex-1 h-12 rounded-lg"></audio>
+                <a id="vd-download" class="btn-secondary px-4 py-2 rounded-lg text-sm flex items-center gap-2" download>
+                  <i class="fas fa-download"></i> 下载
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controllable Clone Page -->
+    <div class="page" id="page-controllable-clone">
+      <div class="mb-8">
+        <h2 class="text-3xl font-bold text-white mb-2">可控克隆</h2>
+        <p class="text-dark-400">上传参考音频，通过控制指令微调语音风格，实现声音克隆与风格控制</p>
+      </div>
+      <div class="glass-card glass-card-glow p-8">
+        <div class="space-y-6">
+          <div>
+            <label class="block text-sm font-medium text-dark-200 mb-2">合成文本</label>
+            <textarea id="cc-text" class="input-field w-full p-4" placeholder="输入要合成的文本内容..." rows="4">欢迎使用可控克隆功能，我可以模仿参考音频的声音来朗读这段文字。</textarea>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-dark-200 mb-2">控制指令 <span class="text-dark-500 text-xs">（可选，描述额外风格要求）</span></label>
+            <input id="cc-control" class="input-field w-full p-4" placeholder="语速稍快，情绪激动" value="">
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-dark-200 mb-2">参考音频</label>
+            <div id="cc-drop" class="file-upload p-8 text-center" onclick="document.getElementById('cc-file').click()" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="event.preventDefault();this.classList.remove('dragover');handleFileDrop(event,'cc')">
+              <input id="cc-file" type="file" accept="audio/*" class="hidden" onchange="handleFileSelect(this,'cc')">
+              <i class="fas fa-cloud-arrow-up text-3xl text-dark-500 mb-3"></i>
+              <p class="text-dark-400 text-sm">点击或拖拽上传参考音频</p>
+              <p class="text-dark-600 text-xs mt-1">支持 WAV / MP3 / FLAC 格式</p>
+              <p id="cc-file-name" class="text-neon-blue text-sm mt-2 hidden"></p>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-6">
+            <div>
+              <label class="block text-sm font-medium text-dark-200 mb-2">CFG 值: <span id="cc-cfg-val" class="text-neon-blue">2.0</span></label>
+              <input id="cc-cfg" type="range" class="range-slider w-full" min="0.5" max="5" step="0.1" value="2.0" oninput="document.getElementById('cc-cfg-val').textContent=this.value">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-dark-200 mb-2">推理步数: <span id="cc-steps-val" class="text-neon-blue">10</span></label>
+              <input id="cc-steps" type="range" class="range-slider w-full" min="4" max="50" step="1" value="10" oninput="document.getElementById('cc-steps-val').textContent=this.value">
+            </div>
+            <div class="flex items-end gap-4">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <div id="cc-norm" class="toggle-switch" onclick="this.classList.toggle('active')"></div>
+                <span class="text-sm text-dark-300">归一化</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <div id="cc-denoise" class="toggle-switch" onclick="this.classList.toggle('active')"></div>
+                <span class="text-sm text-dark-300">降噪</span>
+              </label>
+            </div>
+          </div>
+          <div class="flex items-center gap-4">
+            <button onclick="generateControllableClone()" class="btn-primary px-8 py-3 rounded-xl text-white font-semibold flex items-center gap-2">
+              <i class="fas fa-play text-sm"></i> 生成克隆语音
+            </button>
+            <div id="cc-loading" class="hidden flex items-center gap-2 text-dark-400">
+              <div class="spinner"></div>
+              <span>生成中...</span>
+            </div>
+          </div>
+          <div id="cc-result" class="hidden">
+            <div class="border-t border-white/5 pt-6">
+              <label class="block text-sm font-medium text-dark-200 mb-3">生成结果</label>
+              <div class="flex items-center gap-4">
+                <audio id="cc-audio" controls class="flex-1 h-12 rounded-lg"></audio>
+                <a id="cc-download" class="btn-secondary px-4 py-2 rounded-lg text-sm flex items-center gap-2" download>
+                  <i class="fas fa-download"></i> 下载
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ultimate Clone Page -->
+    <div class="page" id="page-ultimate-clone">
+      <div class="mb-8">
+        <h2 class="text-3xl font-bold text-white mb-2">极致克隆</h2>
+        <p class="text-dark-400">上传参考音频并提供/自动识别转录文本，实现最高质量的语音克隆</p>
+      </div>
+      <div class="glass-card glass-card-glow p-8">
+        <div class="space-y-6">
+          <div>
+            <label class="block text-sm font-medium text-dark-200 mb-2">合成文本</label>
+            <textarea id="uc-text" class="input-field w-full p-4" placeholder="输入要合成的文本内容..." rows="4">极致克隆功能可以高度还原参考音频的说话风格和音色特征。</textarea>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-dark-200 mb-2">参考音频 <span class="tag tag-pink text-[10px]">必填</span></label>
+            <div id="uc-drop" class="file-upload p-8 text-center" onclick="document.getElementById('uc-file').click()" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="event.preventDefault();this.classList.remove('dragover');handleFileDrop(event,'uc')">
+              <input id="uc-file" type="file" accept="audio/*" class="hidden" onchange="handleFileSelect(this,'uc')">
+              <i class="fas fa-cloud-arrow-up text-3xl text-dark-500 mb-3"></i>
+              <p class="text-dark-400 text-sm">点击或拖拽上传参考音频</p>
+              <p class="text-dark-600 text-xs mt-1">留空转录文本将自动使用 ASR 识别</p>
+              <p id="uc-file-name" class="text-neon-blue text-sm mt-2 hidden"></p>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-dark-200 mb-2">参考音频转录文本 <span class="text-dark-500 text-xs">（留空自动识别）</span></label>
+            <textarea id="uc-prompt-text" class="input-field w-full p-4" placeholder="输入参考音频对应的文字内容，留空将自动使用ASR识别..." rows="2"></textarea>
+          </div>
+          <div class="grid grid-cols-3 gap-6">
+            <div>
+              <label class="block text-sm font-medium text-dark-200 mb-2">CFG 值: <span id="uc-cfg-val" class="text-neon-blue">2.0</span></label>
+              <input id="uc-cfg" type="range" class="range-slider w-full" min="0.5" max="5" step="0.1" value="2.0" oninput="document.getElementById('uc-cfg-val').textContent=this.value">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-dark-200 mb-2">推理步数: <span id="uc-steps-val" class="text-neon-blue">10</span></label>
+              <input id="uc-steps" type="range" class="range-slider w-full" min="4" max="50" step="1" value="10" oninput="document.getElementById('uc-steps-val').textContent=this.value">
+            </div>
+            <div class="flex items-end gap-4">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <div id="uc-norm" class="toggle-switch" onclick="this.classList.toggle('active')"></div>
+                <span class="text-sm text-dark-300">归一化</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <div id="uc-denoise" class="toggle-switch" onclick="this.classList.toggle('active')"></div>
+                <span class="text-sm text-dark-300">降噪</span>
+              </label>
+            </div>
+          </div>
+          <div class="flex items-center gap-4">
+            <button onclick="generateUltimateClone()" class="btn-primary px-8 py-3 rounded-xl text-white font-semibold flex items-center gap-2">
+              <i class="fas fa-play text-sm"></i> 生成极致克隆
+            </button>
+            <div id="uc-loading" class="hidden flex items-center gap-2 text-dark-400">
+              <div class="spinner"></div>
+              <span>生成中...</span>
+            </div>
+          </div>
+          <div id="uc-result" class="hidden">
+            <div class="border-t border-white/5 pt-6">
+              <label class="block text-sm font-medium text-dark-200 mb-3">生成结果</label>
+              <div class="flex items-center gap-4">
+                <audio id="uc-audio" controls class="flex-1 h-12 rounded-lg"></audio>
+                <a id="uc-download" class="btn-secondary px-4 py-2 rounded-lg text-sm flex items-center gap-2" download>
+                  <i class="fas fa-download"></i> 下载
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LoRA Training Page -->
+    <div class="page" id="page-lora-train">
+      <div class="mb-8">
+        <h2 class="text-3xl font-bold text-white mb-2">LoRA 训练</h2>
+        <p class="text-dark-400">使用 LoRA 微调技术训练自定义语音模型，打造专属声音</p>
+      </div>
+      <div class="glass-card glass-card-glow p-8">
+        <div class="space-y-6">
+          <div class="grid grid-cols-2 gap-6">
+            <div>
+              <label class="block text-sm font-medium text-dark-200 mb-2">预训练模型路径</label>
+              <input id="lt-pretrained" class="input-field w-full p-4" placeholder="models/openbmb__VoxCPM2" value="">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-dark-200 mb-2">训练数据清单</label>
+              <input id="lt-manifest" class="input-field w-full p-4" placeholder="examples/train_data_example.jsonl" value="examples/train_data_example.jsonl">
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-6">
+            <div>
+              <label class="block text-sm font-medium text-dark-200 mb-2">验证数据清单 <span class="text-dark-500 text-xs">（可选）</span></label>
+              <input id="lt-val-manifest" class="input-field w-full p-4" placeholder="留空则不验证">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-dark-200 mb-2">输出名称</label>
+              <input id="lt-output-name" class="input-field w-full p-4" placeholder="留空自动生成时间戳">
+            </div>
+          </div>
+
+          <div class="border-t border-white/5 pt-6">
+            <h3 class="text-sm font-semibold text-dark-200 mb-4">训练参数</h3>
+            <div class="grid grid-cols-4 gap-4">
+              <div>
+                <label class="block text-xs text-dark-400 mb-1">学习率</label>
+                <input id="lt-lr" class="input-field w-full p-3 text-sm" value="0.0001">
+              </div>
+              <div>
+                <label class="block text-xs text-dark-400 mb-1">迭代次数</label>
+                <input id="lt-iters" class="input-field w-full p-3 text-sm" type="number" value="2000">
+              </div>
+              <div>
+                <label class="block text-xs text-dark-400 mb-1">Batch Size</label>
+                <input id="lt-batch" class="input-field w-full p-3 text-sm" type="number" value="1">
+              </div>
+              <div>
+                <label class="block text-xs text-dark-400 mb-1">梯度累积步数</label>
+                <input id="lt-grad-accum" class="input-field w-full p-3 text-sm" type="number" value="1">
+              </div>
+              <div>
+                <label class="block text-xs text-dark-400 mb-1">保存间隔</label>
+                <input id="lt-save-interval" class="input-field w-full p-3 text-sm" type="number" value="1000">
+              </div>
+              <div>
+                <label class="block text-xs text-dark-400 mb-1">权重衰减</label>
+                <input id="lt-weight-decay" class="input-field w-full p-3 text-sm" value="0.01">
+              </div>
+              <div>
+                <label class="block text-xs text-dark-400 mb-1">预热步数</label>
+                <input id="lt-warmup" class="input-field w-full p-3 text-sm" type="number" value="100">
+              </div>
+              <div>
+                <label class="block text-xs text-dark-400 mb-1">最大梯度范数</label>
+                <input id="lt-max-grad" class="input-field w-full p-3 text-sm" value="1.0">
+              </div>
+            </div>
+          </div>
+
+          <div class="border-t border-white/5 pt-6">
+            <h3 class="text-sm font-semibold text-dark-200 mb-4">LoRA 配置</h3>
+            <div class="grid grid-cols-4 gap-4">
+              <div>
+                <label class="block text-xs text-dark-400 mb-1">Rank (r)</label>
+                <input id="lt-rank" class="input-field w-full p-3 text-sm" type="number" value="32">
+              </div>
+              <div>
+                <label class="block text-xs text-dark-400 mb-1">Alpha</label>
+                <input id="lt-alpha" class="input-field w-full p-3 text-sm" type="number" value="16">
+              </div>
+              <div>
+                <label class="block text-xs text-dark-400 mb-1">Dropout</label>
+                <input id="lt-dropout" class="input-field w-full p-3 text-sm" value="0.0">
+              </div>
+              <div class="flex flex-col justify-end gap-2">
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <div id="lt-enable-lm" class="toggle-switch active" onclick="this.classList.toggle('active')"></div>
+                  <span class="text-xs text-dark-300">启用 LM</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <div id="lt-enable-dit" class="toggle-switch active" onclick="this.classList.toggle('active')"></div>
+                  <span class="text-xs text-dark-300">启用 DiT</span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-4">
+            <button onclick="startTraining()" class="btn-primary px-8 py-3 rounded-xl text-white font-semibold flex items-center gap-2">
+              <i class="fas fa-rocket text-sm"></i> 开始训练
+            </button>
+            <button onclick="stopTraining()" class="btn-secondary px-6 py-3 rounded-xl text-dark-300 font-semibold flex items-center gap-2">
+              <i class="fas fa-stop text-sm"></i> 停止训练
+            </button>
+            <div id="lt-status-badge" class="hidden tag tag-blue">
+              <div class="spinner w-3 h-3 mr-2" style="border-width:2px"></div>
+              <span id="lt-status-text">训练中</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <label class="block text-sm font-medium text-dark-200">训练日志</label>
+              <button onclick="refreshTrainingLog()" class="btn-secondary px-3 py-1 rounded-lg text-xs flex items-center gap-1">
+                <i class="fas fa-refresh"></i> 刷新
+              </button>
+            </div>
+            <div id="lt-log" class="log-box p-4 text-dark-400">
+              等待训练开始...
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LoRA Inference Page -->
+    <div class="page" id="page-lora-infer">
+      <div class="mb-8">
+        <h2 class="text-3xl font-bold text-white mb-2">LoRA 推理</h2>
+        <p class="text-dark-400">使用训练好的 LoRA 模型进行语音合成推理</p>
+      </div>
+      <div class="glass-card glass-card-glow p-8">
+        <div class="space-y-6">
+          <div class="grid grid-cols-2 gap-6">
+            <div>
+              <label class="block text-sm font-medium text-dark-200 mb-2">LoRA 模型</label>
+              <select id="li-lora" class="input-field w-full p-4" onchange="onLoraSelect()">
+                <option value="None">不使用 LoRA</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-dark-200 mb-2">预训练模型路径</label>
+              <input id="li-pretrained" class="input-field w-full p-4" placeholder="留空使用默认路径">
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-dark-200 mb-2">合成文本</label>
+            <textarea id="li-text" class="input-field w-full p-4" placeholder="输入要合成的文本内容..." rows="4">使用LoRA微调后的模型，可以生成更贴近目标声音的语音。</textarea>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-dark-200 mb-2">参考音频 <span class="text-dark-500 text-xs">（可选，用于声音克隆）</span></label>
+            <div id="li-drop" class="file-upload p-6 text-center" onclick="document.getElementById('li-file').click()" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="event.preventDefault();this.classList.remove('dragover');handleFileDrop(event,'li')">
+              <input id="li-file" type="file" accept="audio/*" class="hidden" onchange="handleFileSelect(this,'li')">
+              <i class="fas fa-cloud-arrow-up text-2xl text-dark-500 mb-2"></i>
+              <p class="text-dark-400 text-sm">点击或拖拽上传参考音频</p>
+              <p id="li-file-name" class="text-neon-blue text-sm mt-2 hidden"></p>
+            </div>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-dark-200 mb-2">参考音频转录文本 <span class="text-dark-500 text-xs">（上传参考音频时填写，留空自动识别）</span></label>
+            <input id="li-prompt-text" class="input-field w-full p-4" placeholder="输入参考音频的文字内容...">
+          </div>
+          <div class="grid grid-cols-3 gap-6">
+            <div>
+              <label class="block text-sm font-medium text-dark-200 mb-2">CFG Scale: <span id="li-cfg-val" class="text-neon-blue">2.0</span></label>
+              <input id="li-cfg" type="range" class="range-slider w-full" min="0.5" max="5" step="0.1" value="2.0" oninput="document.getElementById('li-cfg-val').textContent=this.value">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-dark-200 mb-2">推理步数: <span id="li-steps-val" class="text-neon-blue">10</span></label>
+              <input id="li-steps" type="range" class="range-slider w-full" min="4" max="50" step="1" value="10" oninput="document.getElementById('li-steps-val').textContent=this.value">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-dark-200 mb-2">随机种子 <span class="text-dark-500 text-xs">（-1 为随机）</span></label>
+              <input id="li-seed" class="input-field w-full p-4" type="number" value="-1">
+            </div>
+          </div>
+          <div class="flex items-center gap-4">
+            <button onclick="generateLoraInference()" class="btn-primary px-8 py-3 rounded-xl text-white font-semibold flex items-center gap-2">
+              <i class="fas fa-play text-sm"></i> 生成语音
+            </button>
+            <div id="li-loading" class="hidden flex items-center gap-2 text-dark-400">
+              <div class="spinner"></div>
+              <span>生成中...</span>
+            </div>
+          </div>
+          <div id="li-result" class="hidden">
+            <div class="border-t border-white/5 pt-6">
+              <label class="block text-sm font-medium text-dark-200 mb-3">生成结果</label>
+              <div class="flex items-center gap-4">
+                <audio id="li-audio" controls class="flex-1 h-12 rounded-lg"></audio>
+                <a id="li-download" class="btn-secondary px-4 py-2 rounded-lg text-sm flex items-center gap-2" download>
+                  <i class="fas fa-download"></i> 下载
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Batch Synthesis Page -->
+    <div class="page" id="page-batch">
+      <div class="mb-8">
+        <h2 class="text-3xl font-bold text-white mb-2">批量合成</h2>
+        <p class="text-dark-400">一次性提交多条文本进行批量语音合成</p>
+      </div>
+      <div class="glass-card glass-card-glow p-8">
+        <div class="space-y-6">
+          <div>
+            <label class="block text-sm font-medium text-dark-200 mb-2">合成文本列表 <span class="text-dark-500 text-xs">（每行一条文本）</span></label>
+            <textarea id="batch-texts" class="input-field w-full p-4 font-mono text-sm" rows="8" placeholder="第一段要合成的文本&#10;第二段要合成的文本&#10;第三段要合成的文本">大家好，欢迎使用VoxCPM语音合成系统。
+这是一个批量合成的演示。
+每行文本将独立生成一段语音。</textarea>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-dark-200 mb-2">控制指令 <span class="text-dark-500 text-xs">（可选）</span></label>
+            <input id="batch-control" class="input-field w-full p-4" placeholder="描述语音风格...">
+          </div>
+          <div class="grid grid-cols-2 gap-6">
+            <div>
+              <label class="block text-sm font-medium text-dark-200 mb-2">预训练模型路径</label>
+              <input id="batch-pretrained" class="input-field w-full p-4" placeholder="留空使用默认路径">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-dark-200 mb-2">LoRA 模型路径 <span class="text-dark-500 text-xs">（可选）</span></label>
+              <input id="batch-lora" class="input-field w-full p-4" placeholder="留空不使用 LoRA">
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-6">
+            <div>
+              <label class="block text-sm font-medium text-dark-200 mb-2">CFG 值: <span id="batch-cfg-val" class="text-neon-blue">2.0</span></label>
+              <input id="batch-cfg" type="range" class="range-slider w-full" min="0.5" max="5" step="0.1" value="2.0" oninput="document.getElementById('batch-cfg-val').textContent=this.value">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-dark-200 mb-2">推理步数: <span id="batch-steps-val" class="text-neon-blue">10</span></label>
+              <input id="batch-steps" type="range" class="range-slider w-full" min="4" max="50" step="1" value="10" oninput="document.getElementById('batch-steps-val').textContent=this.value">
+            </div>
+            <div class="flex items-end gap-3">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <div id="batch-norm" class="toggle-switch" onclick="this.classList.toggle('active')"></div>
+                <span class="text-sm text-dark-300">归一化</span>
+              </label>
+              <label class="flex items-center gap-2 cursor-pointer">
+                <div id="batch-denoise" class="toggle-switch" onclick="this.classList.toggle('active')"></div>
+                <span class="text-sm text-dark-300">降噪</span>
+              </label>
+            </div>
+          </div>
+          <div class="flex items-center gap-4">
+            <button onclick="batchSynthesize()" class="btn-primary px-8 py-3 rounded-xl text-white font-semibold flex items-center gap-2">
+              <i class="fas fa-layer-group text-sm"></i> 批量生成
+            </button>
+            <div id="batch-loading" class="hidden flex items-center gap-2 text-dark-400">
+              <div class="spinner"></div>
+              <span>批量生成中...</span>
+            </div>
+          </div>
+          <div id="batch-result" class="hidden">
+            <div class="border-t border-white/5 pt-6">
+              <label class="block text-sm font-medium text-dark-200 mb-3">生成结果</label>
+              <div id="batch-results-list" class="space-y-2"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ASR Recognition Page -->
+    <div class="page" id="page-asr">
+      <div class="mb-8">
+        <h2 class="text-3xl font-bold text-white mb-2">ASR 语音识别</h2>
+        <p class="text-dark-400">上传音频文件，自动识别并转录为文字内容</p>
+      </div>
+      <div class="glass-card glass-card-glow p-8">
+        <div class="space-y-6">
+          <div>
+            <label class="block text-sm font-medium text-dark-200 mb-2">上传音频</label>
+            <div id="asr-drop" class="file-upload p-10 text-center" onclick="document.getElementById('asr-file').click()" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="event.preventDefault();this.classList.remove('dragover');handleFileDrop(event,'asr')">
+              <input id="asr-file" type="file" accept="audio/*" class="hidden" onchange="handleFileSelect(this,'asr')">
+              <i class="fas fa-microphone text-4xl text-dark-500 mb-3"></i>
+              <p class="text-dark-400 text-sm">点击或拖拽上传音频文件</p>
+              <p class="text-dark-600 text-xs mt-1">支持 WAV / MP3 / FLAC 等格式</p>
+              <p id="asr-file-name" class="text-neon-blue text-sm mt-2 hidden"></p>
+            </div>
+          </div>
+          <div class="flex items-center gap-4">
+            <button onclick="recognizeASR()" class="btn-primary px-8 py-3 rounded-xl text-white font-semibold flex items-center gap-2">
+              <i class="fas fa-ear-listen text-sm"></i> 识别语音
+            </button>
+            <div id="asr-loading" class="hidden flex items-center gap-2 text-dark-400">
+              <div class="spinner"></div>
+              <span>识别中...</span>
+            </div>
+          </div>
+          <div id="asr-result" class="hidden">
+            <div class="border-t border-white/5 pt-6">
+              <label class="block text-sm font-medium text-dark-200 mb-3">识别结果</label>
+              <div class="bg-dark-900/50 rounded-xl p-6 border border-white/5">
+                <p id="asr-text" class="text-lg text-white leading-relaxed"></p>
+                <button onclick="copyASRText()" class="btn-secondary mt-4 px-4 py-2 rounded-lg text-sm flex items-center gap-2">
+                  <i class="fas fa-copy"></i> 复制文本
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Data Validation Page -->
+    <div class="page" id="page-validate">
+      <div class="mb-8">
+        <h2 class="text-3xl font-bold text-white mb-2">数据验证</h2>
+        <p class="text-dark-400">验证训练数据清单文件的格式和内容是否正确</p>
+      </div>
+      <div class="glass-card glass-card-glow p-8">
+        <div class="space-y-6">
+          <div>
+            <label class="block text-sm font-medium text-dark-200 mb-2">数据清单路径</label>
+            <input id="val-manifest" class="input-field w-full p-4" placeholder="examples/train_data_example.jsonl" value="examples/train_data_example.jsonl">
+          </div>
+          <div class="grid grid-cols-3 gap-6">
+            <div>
+              <label class="block text-sm font-medium text-dark-200 mb-2">采样率</label>
+              <input id="val-sr" class="input-field w-full p-4" type="number" value="16000">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-dark-200 mb-2">最大验证样本数 <span class="text-dark-500 text-xs">（0=全部）</span></label>
+              <input id="val-max" class="input-field w-full p-4" type="number" value="0">
+            </div>
+            <div class="flex items-end">
+              <label class="flex items-center gap-2 cursor-pointer">
+                <div id="val-verbose" class="toggle-switch" onclick="this.classList.toggle('active')"></div>
+                <span class="text-sm text-dark-300">详细输出</span>
+              </label>
+            </div>
+          </div>
+          <div class="flex items-center gap-4">
+            <button onclick="validateData()" class="btn-primary px-8 py-3 rounded-xl text-white font-semibold flex items-center gap-2">
+              <i class="fas fa-shield-check text-sm"></i> 验证数据
+            </button>
+            <div id="val-loading" class="hidden flex items-center gap-2 text-dark-400">
+              <div class="spinner"></div>
+              <span>验证中...</span>
+            </div>
+          </div>
+          <div id="val-result" class="hidden">
+            <div class="border-t border-white/5 pt-6">
+              <div id="val-summary" class="grid grid-cols-3 gap-4 mb-4"></div>
+              <div id="val-errors" class="hidden">
+                <label class="block text-sm font-medium text-dark-200 mb-2">错误列表</label>
+                <div id="val-errors-list" class="log-box p-4 text-red-400"></div>
+              </div>
+              <div id="val-warnings" class="hidden mt-4">
+                <label class="block text-sm font-medium text-dark-200 mb-2">警告列表</label>
+                <div id="val-warnings-list" class="log-box p-4 text-yellow-400"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<div id="toast-container" class="fixed top-6 right-6 z-[100] space-y-2"></div>
+
+<script>
+const API = '';
+
+function showToast(msg, type='info') {
+  const colors = { success: 'bg-green-600', error: 'bg-red-600', info: 'bg-accent-600', warning: 'bg-yellow-600' };
+  const icons = { success: 'fa-check-circle', error: 'fa-exclamation-circle', info: 'fa-info-circle', warning: 'fa-exclamation-triangle' };
+  const el = document.createElement('div');
+  el.className = `toast ${colors[type]} text-white px-5 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm`;
+  el.innerHTML = `<i class="fas ${icons[type]}"></i> ${msg}`;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 3000);
+}
+
+function toggleSwitch(id) { return document.getElementById(id).classList.contains('active'); }
+
+function handleFileSelect(input, prefix) {
+  if (input.files.length) {
+    const nameEl = document.getElementById(prefix + '-file-name');
+    nameEl.textContent = input.files[0].name;
+    nameEl.classList.remove('hidden');
+  }
+}
+
+function handleFileDrop(event, prefix) {
+  const dt = event.dataTransfer;
+  if (dt.files.length) {
+    const input = document.getElementById(prefix + '-file');
+    input.files = dt.files;
+    handleFileSelect(input, prefix);
+  }
+}
+
+async function apiCall(url, options = {}) {
+  try {
+    const resp = await fetch(API + url, options);
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({ detail: resp.statusText }));
+      throw new Error(err.detail || '请求失败');
+    }
+    return resp;
+  } catch (e) {
+    showToast(e.message, 'error');
+    throw e;
+  }
+}
+
+async function checkHealth() {
+  try {
+    const resp = await fetch(API + '/api/health');
+    const data = await resp.json();
+    document.getElementById('server-status').textContent = data.model_loaded ? '模型已加载' : '服务在线 (模型未加载)';
+    document.getElementById('server-status').parentElement.querySelector('.pulse-dot').className =
+      `w-2 h-2 rounded-full ${data.model_loaded ? 'bg-neon-green' : 'bg-yellow-500'} pulse-dot`;
+  } catch {
+    document.getElementById('server-status').textContent = '服务离线';
+    document.getElementById('server-status').parentElement.querySelector('.pulse-dot').className = 'w-2 h-2 rounded-full bg-red-500 pulse-dot';
+  }
+}
+
+async function generateVoiceDesign() {
+  const text = document.getElementById('vd-text').value.trim();
+  if (!text) { showToast('请输入合成文本', 'warning'); return; }
+
+  document.getElementById('vd-loading').classList.remove('hidden');
+  document.getElementById('vd-result').classList.add('hidden');
+
+  try {
+    const resp = await apiCall('/api/voice-design', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text, control: document.getElementById('vd-control').value,
+        cfg_value: parseFloat(document.getElementById('vd-cfg').value),
+        inference_timesteps: parseInt(document.getElementById('vd-steps').value),
+        normalize: toggleSwitch('vd-norm'),
+      })
+    });
+    const blob = await resp.blob();
+    const url = URL.createObjectURL(blob);
+    document.getElementById('vd-audio').src = url;
+    document.getElementById('vd-download').href = url;
+    document.getElementById('vd-result').classList.remove('hidden');
+    showToast('语音生成成功！', 'success');
+  } catch {
+  } finally {
+    document.getElementById('vd-loading').classList.add('hidden');
+  }
+}
+
+async function generateControllableClone() {
+  const text = document.getElementById('cc-text').value.trim();
+  if (!text) { showToast('请输入合成文本', 'warning'); return; }
+
+  document.getElementById('cc-loading').classList.remove('hidden');
+  document.getElementById('cc-result').classList.add('hidden');
+
+  try {
+    const fd = new FormData();
+    fd.append('text', text);
+    fd.append('control', document.getElementById('cc-control').value);
+    fd.append('cfg_value', document.getElementById('cc-cfg').value);
+    fd.append('inference_timesteps', document.getElementById('cc-steps').value);
+    fd.append('normalize', toggleSwitch('cc-norm'));
+    fd.append('denoise', toggleSwitch('cc-denoise'));
+    const file = document.getElementById('cc-file').files[0];
+    if (file) fd.append('reference_audio', file);
+
+    const resp = await apiCall('/api/controllable-clone', { method: 'POST', body: fd });
+    const blob = await resp.blob();
+    const url = URL.createObjectURL(blob);
+    document.getElementById('cc-audio').src = url;
+    document.getElementById('cc-download').href = url;
+    document.getElementById('cc-result').classList.remove('hidden');
+    showToast('克隆语音生成成功！', 'success');
+  } catch {
+  } finally {
+    document.getElementById('cc-loading').classList.add('hidden');
+  }
+}
+
+async function generateUltimateClone() {
+  const text = document.getElementById('uc-text').value.trim();
+  const file = document.getElementById('uc-file').files[0];
+  if (!text) { showToast('请输入合成文本', 'warning'); return; }
+  if (!file) { showToast('请上传参考音频', 'warning'); return; }
+
+  document.getElementById('uc-loading').classList.remove('hidden');
+  document.getElementById('uc-result').classList.add('hidden');
+
+  try {
+    const fd = new FormData();
+    fd.append('text', text);
+    fd.append('prompt_text', document.getElementById('uc-prompt-text').value);
+    fd.append('cfg_value', document.getElementById('uc-cfg').value);
+    fd.append('inference_timesteps', document.getElementById('uc-steps').value);
+    fd.append('normalize', toggleSwitch('uc-norm'));
+    fd.append('denoise', toggleSwitch('uc-denoise'));
+    fd.append('reference_audio', file);
+
+    const resp = await apiCall('/api/ultimate-clone', { method: 'POST', body: fd });
+    const blob = await resp.blob();
+    const url = URL.createObjectURL(blob);
+    document.getElementById('uc-audio').src = url;
+    document.getElementById('uc-download').href = url;
+    document.getElementById('uc-result').classList.remove('hidden');
+    showToast('极致克隆生成成功！', 'success');
+  } catch {
+  } finally {
+    document.getElementById('uc-loading').classList.add('hidden');
+  }
+}
+
+async function startTraining() {
+  const body = {
+    pretrained_path: document.getElementById('lt-pretrained').value || undefined,
+    train_manifest: document.getElementById('lt-manifest').value,
+    val_manifest: document.getElementById('lt-val-manifest').value,
+    output_name: document.getElementById('lt-output-name').value,
+    learning_rate: parseFloat(document.getElementById('lt-lr').value),
+    num_iters: parseInt(document.getElementById('lt-iters').value),
+    batch_size: parseInt(document.getElementById('lt-batch').value),
+    grad_accum_steps: parseInt(document.getElementById('lt-grad-accum').value),
+    save_interval: parseInt(document.getElementById('lt-save-interval').value),
+    weight_decay: parseFloat(document.getElementById('lt-weight-decay').value),
+    warmup_steps: parseInt(document.getElementById('lt-warmup').value),
+    max_grad_norm: parseFloat(document.getElementById('lt-max-grad').value),
+    lora_rank: parseInt(document.getElementById('lt-rank').value),
+    lora_alpha: parseInt(document.getElementById('lt-alpha').value),
+    dropout: parseFloat(document.getElementById('lt-dropout').value),
+    enable_lm: toggleSwitch('lt-enable-lm'),
+    enable_dit: toggleSwitch('lt-enable-dit'),
+  };
+
+  try {
+    const resp = await apiCall('/api/lora/train', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await resp.json();
+    showToast('训练已启动！', 'success');
+    document.getElementById('lt-status-badge').classList.remove('hidden');
+    document.getElementById('lt-status-text').textContent = '训练中';
+    refreshTrainingLog();
+  } catch {}
+}
+
+async function stopTraining() {
+  try {
+    await apiCall('/api/lora/train/stop', { method: 'POST' });
+    showToast('训练已停止', 'info');
+    document.getElementById('lt-status-badge').classList.add('hidden');
+  } catch {}
+}
+
+async function refreshTrainingLog() {
+  try {
+    const resp = await fetch(API + '/api/lora/train/status');
+    const data = await resp.json();
+    document.getElementById('lt-log').textContent = data.log || '暂无日志';
+    document.getElementById('lt-log').scrollTop = document.getElementById('lt-log').scrollHeight;
+
+    if (data.status === 'running') {
+      document.getElementById('lt-status-badge').classList.remove('hidden');
+      document.getElementById('lt-status-text').textContent = '训练中';
+    } else if (data.status !== 'idle') {
+      document.getElementById('lt-status-badge').classList.remove('hidden');
+      document.getElementById('lt-status-text').textContent = data.status === 'finished' ? '已完成' : '失败';
+    }
+  } catch {}
+}
+
+async function loadLoraCheckpoints() {
+  try {
+    const resp = await fetch(API + '/api/lora/checkpoints');
+    const data = await resp.json();
+    const sel = document.getElementById('li-lora');
+    sel.innerHTML = '<option value="None">不使用 LoRA</option>';
+    data.checkpoints.forEach(cp => {
+      const opt = document.createElement('option');
+      opt.value = cp.path;
+      opt.textContent = cp.path + (cp.base_model ? ` (${cp.base_model})` : '');
+      sel.appendChild(opt);
+    });
+  } catch {}
+}
+
+function onLoraSelect() {
+  const sel = document.getElementById('li-lora');
+  if (sel.value !== 'None') {
+    const opt = sel.options[sel.selectedIndex];
+    showToast(`已选择 LoRA: ${opt.textContent}`, 'info');
+  }
+}
+
+async function generateLoraInference() {
+  const text = document.getElementById('li-text').value.trim();
+  if (!text) { showToast('请输入合成文本', 'warning'); return; }
+
+  document.getElementById('li-loading').classList.remove('hidden');
+  document.getElementById('li-result').classList.add('hidden');
+
+  try {
+    const fd = new FormData();
+    fd.append('text', text);
+    fd.append('lora_selection', document.getElementById('li-lora').value);
+    fd.append('pretrained_path', document.getElementById('li-pretrained').value);
+    fd.append('cfg_scale', document.getElementById('li-cfg').value);
+    fd.append('inference_steps', document.getElementById('li-steps').value);
+    fd.append('seed', document.getElementById('li-seed').value);
+    fd.append('prompt_text', document.getElementById('li-prompt-text').value);
+    const file = document.getElementById('li-file').files[0];
+    if (file) fd.append('reference_audio', file);
+
+    const resp = await apiCall('/api/lora/infer', { method: 'POST', body: fd });
+    const blob = await resp.blob();
+    const url = URL.createObjectURL(blob);
+    document.getElementById('li-audio').src = url;
+    document.getElementById('li-download').href = url;
+    document.getElementById('li-result').classList.remove('hidden');
+    showToast('LoRA 推理生成成功！', 'success');
+  } catch {
+  } finally {
+    document.getElementById('li-loading').classList.add('hidden');
+  }
+}
+
+async function batchSynthesize() {
+  const texts = document.getElementById('batch-texts').value.trim().split('\n').filter(t => t.trim());
+  if (!texts.length) { showToast('请输入至少一条文本', 'warning'); return; }
+
+  document.getElementById('batch-loading').classList.remove('hidden');
+  document.getElementById('batch-result').classList.add('hidden');
+
+  try {
+    const resp = await apiCall('/api/batch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        texts,
+        control: document.getElementById('batch-control').value,
+        cfg_value: parseFloat(document.getElementById('batch-cfg').value),
+        inference_timesteps: parseInt(document.getElementById('batch-steps').value),
+        normalize: toggleSwitch('batch-norm'),
+        denoise: toggleSwitch('batch-denoise'),
+        pretrained_path: document.getElementById('batch-pretrained').value || undefined,
+        lora_path: document.getElementById('batch-lora').value || undefined,
+      })
+    });
+    const data = await resp.json();
+    const list = document.getElementById('batch-results-list');
+    list.innerHTML = '';
+    data.results.forEach(r => {
+      const el = document.createElement('div');
+      el.className = `flex items-center gap-3 p-3 rounded-lg ${r.status === 'success' ? 'bg-green-500/5 border border-green-500/10' : 'bg-red-500/5 border border-red-500/10'}`;
+      el.innerHTML = `
+        <i class="fas ${r.status === 'success' ? 'fa-check-circle text-green-500' : 'fa-times-circle text-red-500'}"></i>
+        <span class="text-sm text-dark-200">第 ${r.index + 1} 条</span>
+        ${r.status === 'success' ? `<span class="text-xs text-dark-400">${r.duration}s</span>` : `<span class="text-xs text-red-400">${r.error}</span>`}
+      `;
+      list.appendChild(el);
+    });
+    document.getElementById('batch-result').classList.remove('hidden');
+    showToast(`批量合成完成: ${data.success}/${data.total} 成功`, data.success === data.total ? 'success' : 'warning');
+  } catch {
+  } finally {
+    document.getElementById('batch-loading').classList.add('hidden');
+  }
+}
+
+async function recognizeASR() {
+  const file = document.getElementById('asr-file').files[0];
+  if (!file) { showToast('请上传音频文件', 'warning'); return; }
+
+  document.getElementById('asr-loading').classList.remove('hidden');
+  document.getElementById('asr-result').classList.add('hidden');
+
+  try {
+    const fd = new FormData();
+    fd.append('audio', file);
+    const resp = await apiCall('/api/asr-recognize', { method: 'POST', body: fd });
+    const data = await resp.json();
+    document.getElementById('asr-text').textContent = data.text;
+    document.getElementById('asr-result').classList.remove('hidden');
+    showToast('语音识别完成！', 'success');
+  } catch {
+  } finally {
+    document.getElementById('asr-loading').classList.add('hidden');
+  }
+}
+
+function copyASRText() {
+  const text = document.getElementById('asr-text').textContent;
+  navigator.clipboard.writeText(text).then(() => showToast('已复制到剪贴板', 'success'));
+}
+
+async function validateData() {
+  const manifest = document.getElementById('val-manifest').value.trim();
+  if (!manifest) { showToast('请输入数据清单路径', 'warning'); return; }
+
+  document.getElementById('val-loading').classList.remove('hidden');
+  document.getElementById('val-result').classList.add('hidden');
+
+  try {
+    const resp = await apiCall('/api/validate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        manifest_path: manifest,
+        sample_rate: parseInt(document.getElementById('val-sr').value),
+        max_samples: parseInt(document.getElementById('val-max').value),
+        verbose: toggleSwitch('val-verbose'),
+      })
+    });
+    const data = await resp.json();
+    const summary = document.getElementById('val-summary');
+    summary.innerHTML = `
+      <div class="glass-card p-4 text-center">
+        <div class="text-2xl font-bold ${data.is_valid ? 'text-green-400' : 'text-red-400'}">${data.is_valid ? '✓ 通过' : '✗ 未通过'}</div>
+        <div class="text-xs text-dark-400 mt-1">验证状态</div>
+      </div>
+      <div class="glass-card p-4 text-center">
+        <div class="text-2xl font-bold text-neon-blue">${data.valid_samples}/${data.total_samples}</div>
+        <div class="text-xs text-dark-400 mt-1">有效样本</div>
+      </div>
+      <div class="glass-card p-4 text-center">
+        <div class="text-2xl font-bold text-yellow-400">${data.errors.length}</div>
+        <div class="text-xs text-dark-400 mt-1">错误数</div>
+      </div>
+    `;
+    if (data.errors.length) {
+      document.getElementById('val-errors').classList.remove('hidden');
+      document.getElementById('val-errors-list').textContent = data.errors.join('\n');
+    } else {
+      document.getElementById('val-errors').classList.add('hidden');
+    }
+    if (data.warnings.length) {
+      document.getElementById('val-warnings').classList.remove('hidden');
+      document.getElementById('val-warnings-list').textContent = data.warnings.join('\n');
+    } else {
+      document.getElementById('val-warnings').classList.add('hidden');
+    }
+    document.getElementById('val-result').classList.remove('hidden');
+    showToast('数据验证完成！', data.is_valid ? 'success' : 'warning');
+  } catch {
+  } finally {
+    document.getElementById('val-loading').classList.add('hidden');
+  }
+}
+
+// Navigation
+document.querySelectorAll('.sidebar-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+    item.classList.add('active');
+    const pageId = item.dataset.page;
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + pageId).classList.add('active');
+
+    if (pageId === 'lora-infer') loadLoraCheckpoints();
+  });
+});
+
+// Init
+checkHealth();
+setInterval(checkHealth, 15000);
+loadLoraCheckpoints();
+</script>
+</body>
+</html>
